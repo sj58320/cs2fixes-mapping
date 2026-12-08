@@ -11,7 +11,7 @@ import traceback
 from pathlib import Path
 
 GAMEINFO_BASE_URL = 'https://raw.githubusercontent.com/SteamDatabase/GameTracking-CS2/refs/heads/master/'
-GAMEINFO_FILE_PATHS = [os.path.join('game', 'csgo', 'gameinfo.gi'), os.path.join('game', 'csgo_core', 'gameinfo.gi')]
+GAMEINFO_FILE_PATHS = [os.path.join('game', 'csgo', 'gameinfo.gi')]
 
 def is_admin():
     try:
@@ -120,12 +120,14 @@ def get_cs2_path():
         return os.path.join(library_path, 'steamapps', 'common', vdf.load(file)['AppState']['installdir'])
     print("Failed to get CS2 path.")
 
-def modify_gameinfo(gameinfo_path, core_gameinfo_path):
-    with open(gameinfo_path, 'r') as f:
-        lines = f.readlines()
+def _strip_custom_nav_build(content):
+    return re.sub(r'(?m)^[ \t]*CustomNavBuild[ \t]*\r?\n?[ \t]*\{[^}]*\}[ \t]*\r?\n?', '', content)
+
+def modify_gameinfo(gameinfo_path, core_gameinfo_path=None):
+    with open(gameinfo_path, 'r', encoding='utf-8') as f:
+        content = f.read()
 
     # Accept quoted keys and whitespace variations, and avoid duplicate entries.
-    content = ''.join(lines)
     existing = r'(?m)^\s*"?Game"?\s+"?csgo/addons/metamod"?\s*(?://[^\n]*)?$'
     if not re.search(existing, content):
         target = r'(?m)^([ \t]*)"?Game"?[ \t]+"?csgo"?[ \t]*(?://[^\n]*)?$'
@@ -133,27 +135,18 @@ def modify_gameinfo(gameinfo_path, core_gameinfo_path):
         if count != 1:
             raise RuntimeError('Could not locate the csgo search path in gameinfo.gi.')
 
-    with open(gameinfo_path, 'w') as f:
+    # Valve merged former csgo_core/gameinfo.gi (including CustomNavBuild) into csgo/gameinfo.gi.
+    content = _strip_custom_nav_build(content)
+
+    with open(gameinfo_path, 'w', encoding='utf-8') as f:
         f.write(content)
 
-
-    with open(core_gameinfo_path, 'r') as f:
-        other_file_lines = f.readlines()
-
-    # Find and remove CustomNavBuild
-    modified_lines = []
-    skip = 0
-
-    for line in other_file_lines:
-        if 'CustomNavBuild' in line:
-            skip = 5  # Skip this line and the next 4 lines
-        if skip > 0:
-            skip -= 1
-        else:
-            modified_lines.append(line)
-
-    with open(core_gameinfo_path, 'w') as f:
-        f.writelines(modified_lines)
+    if core_gameinfo_path and os.path.exists(core_gameinfo_path):
+        with open(core_gameinfo_path, 'r', encoding='utf-8') as f:
+            core_content = f.read()
+        core_content = _strip_custom_nav_build(core_content)
+        with open(core_gameinfo_path, 'w', encoding='utf-8') as f:
+            f.write(core_content)
 
 def modify_gameinfo_flat_file_addons(gameinfo_path):
     """Allow loose (unpacked) addon files to load outside of tools mode."""

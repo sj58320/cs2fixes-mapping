@@ -13,18 +13,18 @@ import requests
 
 from common import app_dir, get_cs2_path, run_cli
 
-# Keep this pair explicit: CS2Fixes v2.0 uses KHook and requires Metamod build 1470 or later.
+# Keep this pair explicit: CS2Fixes v2.2.1 uses KHook and targets the 2026-11-23 CS2 SDK.
 PACKAGES = (
     (
         "https://github.com/alliedmodders/metamod-source/releases/download/"
-        "2.0.0.1472/mmsource-2.0.0-git1472-windows.zip",
-        "2bb55926a05cb156ee72d2e67497e3b3d15df561f19a20b2173bafa5fd721a30",
+        "2.0.0.1494/mmsource-2.0.0-git1494-windows.zip",
+        "ee8d163a67aa17b524f50b3b747d65865ca3337bd1d08ea14634e4556ca13f10",
         "addons/metamod/bin/win64/metamod.2.cs2.dll",
     ),
     (
         "https://github.com/Source2ZE/CS2Fixes/releases/download/"
-        "v2.0/CS2Fixes-v2.0-windows.zip",
-        "6ac6c29e0acb4801eb79f8abadc23fa7004a38f0b0a475a7012a2d9163e5e394",
+        "v2.2.1/CS2Fixes-v2.2.1-windows.zip",
+        "e72e04d55f2dfc7e48e0c43c41db691520f6664166abc9b0409a63b954d7420f",
         "addons/cs2fixes/bin/win64/cs2fixes.dll",
     ),
 )
@@ -45,7 +45,7 @@ def download_package(url, sha256, required_file):
         name = PurePosixPath(item.filename)
         if (name.is_absolute() or '..' in name.parts or '\\' in item.filename
                 or ':' in item.filename or not name.parts
-                or name.parts[0] not in ('addons', 'cfg', 'materials', 'particles',
+                or name.parts[0] not in ('addons', 'cfg', 'materials', 'panorama', 'particles',
                                         'soundevents', 'sounds')):
             raise RuntimeError(f"Unexpected archive path: {item.filename}")
     return archive
@@ -53,7 +53,8 @@ def download_package(url, sha256, required_file):
 
 def preserve_config(relative):
     path = relative.as_posix()
-    return (path.startswith('cfg/') or path.startswith('addons/cs2fixes/configs/')
+    return (path.startswith('cfg/') or path.startswith('addons/cs2fixes/cfg/')
+            or path.startswith('addons/cs2fixes/configs/')
             or path == 'addons/metamod/metaplugins.ini')
 
 
@@ -97,7 +98,7 @@ def main():
            for p in psutil.process_iter(['name'])):
         raise RuntimeError('Close CS2 and Workshop Tools before installation.')
 
-    print('Installing Metamod 2.0.0-dev+1472 and official CS2Fixes v2.0.')
+    print('Installing Metamod 2.0.0-dev+1494 and official CS2Fixes v2.2.1.')
     print('No KZ FGD/assets or custom ConVar presets will be installed.')
     archives = []
     try:

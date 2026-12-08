@@ -36,10 +36,16 @@ def wait_until_dll_loaded(timeout):
 
 
 def gameinfo_paths(root):
-    return [(root / f'game/{directory}/gameinfo.gi',
-             root / f'game/{directory}/gameinfo_cs2fixes_original.gi',
-             root / f'game/{directory}/gameinfo_cs2fixes_temp.gi')
-            for directory in ('csgo', 'csgo_core')]
+    entries = [(root / 'game/csgo/gameinfo.gi',
+                root / 'game/csgo/gameinfo_cs2fixes_original.gi',
+                root / 'game/csgo/gameinfo_cs2fixes_temp.gi')]
+    # Valve merged csgo_core/gameinfo.gi into csgo/gameinfo.gi; only touch csgo_core if present.
+    core = (root / 'game/csgo_core/gameinfo.gi',
+            root / 'game/csgo_core/gameinfo_cs2fixes_original.gi',
+            root / 'game/csgo_core/gameinfo_cs2fixes_temp.gi')
+    if core[0].exists() or core[0].is_symlink() or core[1].exists():
+        entries.append(core)
+    return entries
 
 
 def recover_gameinfo(paths):
@@ -94,7 +100,7 @@ def main():
             except OSError as error:
                 raise RuntimeError('Cannot create gameinfo symlinks. Enable Windows Developer Mode '
                                    'or run this launcher as Administrator.') from error
-        modify_gameinfo(str(paths[0][0]), str(paths[1][0]))
+        modify_gameinfo(str(paths[0][0]), str(paths[1][0]) if len(paths) > 1 else None)
         print('Opening Workshop Tools with -insecure -gpuraytracing...')
         subprocess.run([str(tools / 'csgocfg.exe'), '-insecure', '-gpuraytracing'],
                        cwd=tools, check=True)
